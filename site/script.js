@@ -77,9 +77,23 @@ async function main() {
     metric("последний прогон", summary.last_run ? summary.last_run.slice(0, 10) : "—",
            fmtWhen(summary.last_run).slice(11));
 
-  renderAgents(summary.agents || []);
-  renderMatrix(runs, agents);
-  renderRuns(runs);
+  // Разделы изолированы: поломка одного не должна прятать остальные.
+  // Раздел, который не отрисовался, обязан сказать об этом, а не исчезнуть.
+  const sections = [
+    ["agent-table", () => renderAgents(summary.agents || [])],
+    ["matrix-table", () => renderMatrix(runs, agents)],
+    ["run-list", () => renderRuns(runs)],
+  ];
+  for (const [hostId, render] of sections) {
+    try {
+      render();
+    } catch (err) {
+      const message = esc((err && err.message) || String(err));
+      document.getElementById(hostId).innerHTML =
+        `<div class="error-box">Раздел не отрисовался: ${message}</div>`;
+      if (typeof console !== "undefined" && console.error) console.error(err);
+    }
+  }
   document.getElementById("footer-note").textContent =
     `обновлено ${fmtWhen(data.generated_at)} · измерений: ${summary.records ?? 0} · порогов не объявлено`;
 }
@@ -125,15 +139,23 @@ function renderMatrix(runs, agents) {
   for (const run of runs) {
     latest.set(`${run.agent}\u0000${run.task}`, run); // прогон идёт от старых к новым
   }
-  const tasks = [...new Map(runs.map((r) => [r.task, r])).values()]
-    .sort((a, b) => (a.track ?? "").localeCompare(b.track ?? "") || a.id.localeCompare(b.id));
-  const tracks = [...new Set(tasks.map((t) => t.track ?? "general"))];
+  // Задачи собираются из прогонов: у записи прогона поле task, а не id.
+  const tasks = new Map();
+  for (const run of runs) {
+    if (!tasks.has(run.task)) {
+      tasks.set(run.task, { id: run.task, track: run.track, title: run.title });
+    }
+  }
+  const sorted = [...tasks.values()].sort(
+    (a, b) => (a.track ?? "").localeCompare(b.track ?? "") || a.id.localeCompare(b.id)
+  );
+  const tracks = [...new Set(sorted.map((t) => t.track ?? "general"))];
 
-  const trackName = { emacs: "трек emacs — домашняя turf Yeah", general: "трек general — нейтральные задачи" };
+  const trackName = { emacs: "трек emacs — домашняя среда Yeah", general: "трек general — нейтральные задачи" };
   const rows = [];
   for (const track of tracks) {
     rows.push(`<tr class="track"><td colspan="${agents.length + 1}">${esc(trackName[track] ?? track)}</td></tr>`);
-    for (const task of tasks.filter((t) => (t.track ?? "general") === track)) {
+    for (const task of sorted.filter((t) => (t.track ?? "general") === track)) {
       const cells = agents.map((agent) => {
         const run = latest.get(`${agent}\u0000${task.id}`);
         if (!run) return `<td><span class="badge none">нет прогона</span></td>`;
