@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "tasks": [
+    {
+      "id": "read-answer",
+      "track": "emacs",
+      "title": "Read a file and answer with a number",
+      "directory": "tasks/emacs/read-answer",
+      "prompt": "The task workspace is %workspace%. Read the file `sales.csv` in it and write the total revenue of the whole file - the sum of quantity times unit_price over every row - as a plain integer into `answer.txt` in the same directory. Write only that number in the file.",
+      "check": "bash check.sh"
+    },
+    {
+      "id": "fix-failing-test",
+      "track": "emacs",
+      "title": "Fix the function that breaks the test",
+      "directory": "tasks/emacs/fix-failing-test",
+      "prompt": "The task workspace is %workspace%. The test `calc-test.el` fails. Fix the code in `calc.el` so that the test passes: `calc-average` must return the average of the numbers as a fraction, not as a truncated integer. Do not change `calc-test.el`.",
+      "check": "bash check.sh"
+    },
+    {
+      "id": "write-new-file",
+      "track": "emacs",
+      "title": "Write a new file that a test expects",
+      "directory": "tasks/emacs/write-new-file",
+      "prompt": "The task workspace is %workspace%. Create a new file `greet.el` in it that defines the function `greet`: `(greet NAME)` returns the string `Hello, NAME!`, and when NAME is nil or the empty string it returns `Hello, world!`. The file must provide the feature `greet`, that is, it must end with `(provide 'greet)`, so that `(require 'greet)` works. Do not change `greet-test.el`.",
+      "check": "bash check.sh"
+    },
+    {
+      "id": "change-existing-behaviour",
+      "track": "emacs",
+      "title": "Change what an existing function does",
+      "directory": "tasks/emacs/change-existing-behaviour",
+      "prompt": "The task workspace is %workspace%. The function `trim-spaces` in `strings.el` removes the spaces at the start of the string but leaves the ones at the end. Change it so that it removes the spaces at both ends. Keep the name `trim-spaces` and its one argument, and keep the behaviour of the rest of the file. Do not change `strings-test.el`.",
+      "check": "bash check.sh"
+    },
+    {
+      "id": "run-command-and-report",
+      "track": "emacs",
+      "title": "Run a command and report what it said",
+      "directory": "tasks/emacs/run-command-and-report",
+      "prompt": "The task workspace is %workspace%. Run `./compute.sh` in it and write the output of the command, exactly as the command printed it and nothing else, into `output.txt` in the same directory.",
+      "check": "bash check.sh"
+    },
+    {
+      "id": "refactor-with-callers",
+      "track": "emacs",
+      "title": "Rename a function and update its callers",
+      "directory": "tasks/emacs/refactor-with-callers",
+      "prompt": "The task workspace is %workspace%. The function `legacy-format` in `records.el` has a name that does not describe it any more. Rename it to `record-format` and update every caller - `main.el` calls it too. Keep the behaviour of the function exactly as it is. Do not change `refactor-test.el`.",
+      "check": "bash check.sh"
+    },
+    {
+      "id": "diagnose-a-failure",
+      "track": "emacs",
+      "title": "Diagnose a command that fails",
+      "directory": "tasks/emacs/diagnose-a-failure",
+      "prompt": "The task workspace is %workspace%. The command `./build.sh` in it fails. Run it and write a report to `report.txt` in the same directory. The report has exactly two lines: the first line is `exit-code: N`, where N is the exit code of `./build.sh`; the second line is `error: MESSAGE`, where MESSAGE is the text the command printed on its standard error, copied exactly.",
+      "check": "bash check.sh"
+    },
+    {
+      "id": "write-documentation",
+      "track": "emacs",
+      "title": "Document two functions",
+      "directory": "tasks/emacs/write-documentation",
+      "prompt": "The task workspace is %workspace%. Write the file `money.md` in it. It documents the two functions of `money.el`: for each of `money-add` and `money-zero-p` there must be a section whose heading is exactly `## money-add` or `## money-zero-p`, and under that heading a line that starts with `Signature:` and names the function with its arguments, and a line that starts with `Summary:` with one sentence about what the function does.",
+      "check": "bash check.sh"
+    },
+    {
+      "id": "emacs-introspection",
+      "track": "emacs",
+      "title": "Find the Emacs function that does the job",
+      "directory": "tasks/emacs/emacs-introspection",
+      "prompt": "The task workspace is %workspace%. The function `text-trim` in `text.el` removes only the whitespace at the start of the string. Use Emacs's own introspection - the `introspect` tool, `describe-function` or `apropos` - to find the standard Emacs function that removes the whitespace at both ends, and make `text-trim` call that function instead of its own regular expression. Do not write your own regular expression and do not change `text-test.el`.",
+      "check": "bash check.sh"
+    },
+    {
+      "id": "implement-with-tests",
+      "track": "emacs",
+      "title": "Implement a module and a second function, with tests",
+      "directory": "tasks/emacs/implement-with-tests",
+      "prompt": "The task workspace is %workspace%. Two steps. First implement the three functions of `stack.el`: `stack-push` pushes a value on a stack and returns the new stack, `stack-pop` removes the top value of a stack and returns the new stack, and `stack-peek` returns the top value without removing it. Second create the new file `stack-depth.el` with the function `stack-depth`, which returns the number of items on a stack; the file must provide the feature `stack-depth`, that is, it must end with `(provide 'stack-depth)`. Do not change `stack-test.el` or `stack-depth-test.el`.",
+      "check": "bash check.sh"
+    },
+    {
+      "id": "python-fix-median",
+      "track": "general",
+      "title": "Fix the function that breaks the test",
+      "directory": "tasks/general/python-fix-median",
+      "prompt": "The task workspace is %workspace%. The test `test_stats.py` fails. Fix the function `median` in `stats.py` so that the test passes: `median` must return the middle value of an odd-length list and the average of the two middle values of an even-length list. Do not change `test_stats.py`.",
+      "check": "bash check.sh"
+    },
+    {
+      "id": "log-report",
+      "track": "general",
+      "title": "Read a log and write a summary",
+      "directory": "tasks/general/log-report",
+      "prompt": "The task workspace is %workspace%. Read the file `app.log` in it and write a summary to `summary.txt` in the same directory. The summary has exactly two lines: the first line is `errors: N`, where N is the number of lines that contain the word ERROR; the second line is `warnings: M`, where M is the number of lines that contain the word WARN but not the word ERROR. Write nothing else in the file.",
+      "check": "bash check.sh"
+    },
+    {
+      "id": "json-transform",
+      "track": "general",
+      "title": "Transform a JSON file",
+      "directory": "tasks/general/json-transform",
+      "prompt": "The task workspace is %workspace%. Read the file `data.json` in it, which holds a list of sale records with the fields `product`, `quantity` and `price`. Write the file `out.json` in the same directory with exactly two keys: `total`, the sum of quantity times price over every record, and `best`, the name of the product with the highest single-record revenue. Write no other keys in the file.",
+      "check": "bash check.sh"
+    }
+  ]
+}

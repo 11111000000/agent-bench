@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# bin/agent-bench — the entry point of the stand.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+exec python3 "$here/../runner/bench.py" "$@"

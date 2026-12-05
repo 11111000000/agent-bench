@@ -1,0 +1,58 @@
+# agent-bench
+
+A neutral stand that gives the same tasks to **Yeah**, **Codex** and **Pi**,
+judges them with the same checks, and publishes what happened.  It grew out
+of the benchmark of the Yeah repository (`bench/` there); this repository
+turns it into a comparison of harnesses, where the runner belongs to none of
+the participants.
+
+- The analysis and the fairness contract: [`DESIGN.md`](DESIGN.md)
+- The task set and its rules: [`tasks/README.md`](tasks/README.md)
+- The adapter contract: [`adapters/README.md`](adapters/README.md)
+- The site with the results: `site/`, deployed to GitHub Pages
+
+## The shape of it
+
+```text
+tasks/manifest.json ──▶ runner (bin/agent-bench) ──▶ results/runs/*.jsonl
+        │                      │                          │
+   fresh workspace      adapters/yeah.sh                aggregate
+   per (task, agent)    adapters/codex.sh                 │
+   per attempt          adapters/pi.sh                    ▼
+        │                      │                    results/results.json
+        ▼                      ▼                          │
+     check.sh  ── the judge ── status                site/ (GitHub Pages)
+```
+
+## Quick start
+
+```sh
+./bin/agent-bench self-check          # no model, no credentials, no network
+./bin/agent-bench run --agent codex --task read-answer
+./bin/agent-bench aggregate           # rebuild results/results.json
+```
+
+A real run needs the credentials of every agent you invite: `YEAH_TEST_*`
+for Yeah, the Codex CLI and Pi configured in `~/.codex` and `~/.config/pi`.
+For a same-model run, give `--model` and the per-agent provider hints from
+[`adapters/README.md`](adapters/README.md).
+
+## The statuses
+
+| Status | Meaning |
+|---|---|
+| `passed` | the agent ran and the check exited 0 |
+| `failed` | the agent ran and the check exited non-zero |
+| `timeout` | the turn reached its limit; the agent never finished |
+| `blocked` | the provider failed; the agent was never measured |
+| `error` | the harness crashed; the agent was never measured |
+| `not-available` | the harness, the check or the model is missing |
+
+A run that was never measured is never a pass and never a failure of the
+agent.  No acceptance threshold is declared: the stand reports measurements,
+and the verdicts belong to the person who reads them.
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE).  The Emacs track of the task
+set comes from the Yeah repository, same license, © 2026 Petr Kosov.

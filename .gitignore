@@ -1,0 +1,13 @@
+# The evidence of a run: transcripts, patches, workspaces.  Large, local,
+# and sometimes private; the verdicts and the costs travel in results/runs.
+results/artifacts/
+
+# Python
+__pycache__/
+*.pyc
+
+# Emacs
+*.elc
+
+# The copy of the results that the Pages workflow builds from site/
+site/results/

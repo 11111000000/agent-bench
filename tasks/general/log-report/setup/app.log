@@ -1,0 +1,11 @@
+2026-12-05 09:00:01 INFO service started
+2026-12-05 09:00:07 WARN cache is warm
+2026-12-05 09:01:12 ERROR connection refused
+2026-12-05 09:01:13 WARN retrying in 2s
+2026-12-05 09:01:15 ERROR connection refused
+2026-12-05 09:02:40 INFO cache rebuilt
+2026-12-05 09:03:11 WARN disk usage 82%
+2026-12-05 09:04:02 ERROR timeout waiting for lock
+2026-12-05 09:05:00 INFO healthy again
+2026-12-05 09:06:19 ERROR dead peer
+2026-12-05 09:07:00 INFO idle

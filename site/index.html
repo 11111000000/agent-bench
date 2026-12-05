@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>agent-bench — Yeah, Codex, Pi on the same tasks</title>
+  <meta name="description" content="A neutral stand that gives the same tasks to the Yeah, Codex and Pi agent harnesses, judges them with the same checks, and publishes the measurements.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2338bdf8'/%3E%3Cpath d='M8 20l6-9 4 6 6-9' stroke='%23052' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>agent<span class="accent">-bench</span></h1>
+      <p class="tagline">Yeah, Codex and Pi on the same tasks, judged by the same checks.</p>
+      <nav>
+        <a href="https://github.com/11111000000/agent-bench">repository</a>
+        <a href="https://github.com/11111000000/agent-bench/blob/main/DESIGN.md">design</a>
+        <a href="https://github.com/11111000000/agent-bench/blob/main/tasks/README.md">tasks</a>
+        <a href="https://github.com/11111000000/agent-bench/blob/main/adapters/README.md">adapters</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="summary" class="cards" aria-label="summary"></section>
+
+    <section id="agents">
+      <h2>Agents</h2>
+      <div id="agent-table"></div>
+    </section>
+
+    <section id="matrix">
+      <h2>Task matrix</h2>
+      <p class="note">The latest recorded run of every agent on every task. A run that was never measured keeps its own colour: <span class="badge timeout">timeout</span>, <span class="badge blocked">blocked</span>, <span class="badge error">error</span> and <span class="badge na">not-available</span> are not failures.</p>
+      <div id="matrix-table"></div>
+    </section>
+
+    <section id="runs">
+      <h2>Run log</h2>
+      <p class="note">Every measurement, newest first, with the reason the runner recorded.</p>
+      <div id="run-list"></div>
+    </section>
+
+    <section id="method">
+      <h2>How to read this</h2>
+      <p>This page reports measurements; it does not crown a winner and declares no threshold. The tracks (Emacs — the home turf of Yeah — and general, the common ground) are kept separate. Usage an adapter cannot extract honestly is shown as “—”, never as zero. The method is in <a href="https://github.com/11111000000/agent-bench/blob/main/DESIGN.md">DESIGN.md</a>.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span id="footer-note"></span>
+      <a href="https://github.com/11111000000/agent-bench">github.com/11111000000/agent-bench</a>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
