@@ -64,7 +64,8 @@ async function main() {
   const root = document.getElementById("summary");
   let data;
   try {
-    const response = await fetch("results/results.json");
+    // Сводка меняется каждым деплоем — не берём её из кэша браузера.
+    const response = await fetch("results/results.json", { cache: "reload" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     data = await response.json();
   } catch (err) {
