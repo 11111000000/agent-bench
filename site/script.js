@@ -74,6 +74,7 @@ async function main() {
 
   const summary = data.summary || {};
   const runs = Array.isArray(data.runs) ? data.runs : [];
+  LOG_RUNS.length = 0;
   const agents = (summary.agents || []).map((a) => a.agent);
 
   root.innerHTML =
@@ -165,7 +166,10 @@ function renderMatrix(runs, agents) {
       const cells = agents.map((agent) => {
         const run = latest.get(`${agent}\u0000${task.id}`);
         if (!run) return `<td><span class="badge none">нет прогона</span></td>`;
-        return `<td><div class="cell"><div class="line">${badge(run.status)}<span class="meta">${fmtDuration(run.duration_seconds)}</span></div></div></td>`;
+        const idx = logRunIndex(run);
+        return `<td><div class="cell clickable" data-logrun="${idx}" title="открыть лог прогона">` +
+          `<div class="line">${badge(run.status)}<span class="meta">${fmtDuration(run.duration_seconds)}</span></div>` +
+          `<div class="hint">📜 лог</div></div></td>`;
       }).join("");
       rows.push(`<tr><td class="task-cell"><div class="id">${esc(task.id)}</div><div class="title">${esc(task.title || "")}</div></td>${cells}</tr>`);
     }
@@ -173,6 +177,18 @@ function renderMatrix(runs, agents) {
   host.innerHTML = `<div class="table-wrap"><table>
     <thead><tr><th>задача</th>${agents.map((a) => `<th class="mono">${esc(a)}</th>`).join("")}</tr></thead>
     <tbody>${rows.join("")}</tbody></table></div>`;
+  host.onclick = (event) => {
+    const cell = event.target.closest("[data-logrun]");
+    if (cell) openLogModal(LOG_RUNS[Number(cell.dataset.logrun)]);
+  };
+}
+
+// Прогоны, чьи логи можно открыть: индексы едут в data-атрибутах ячеек и кнопок.
+const LOG_RUNS = [];
+
+function logRunIndex(run) {
+  LOG_RUNS.push(run);
+  return LOG_RUNS.length - 1;
 }
 
 function renderRuns(runs) {
@@ -188,8 +204,7 @@ function renderRuns(runs) {
     const log = run.log || null;
     const logCell = log
       ? `<a href="${esc(log.path)}" target="_blank" rel="noopener">файл ${fmtBytes(log.bytes)}${log.truncated ? " (обрезан)" : ""}</a>` +
-        ` · <button type="button" class="log-toggle" data-log="${esc(log.path)}">показать здесь</button>` +
-        `<pre class="log-view" hidden></pre>`
+        ` · <button type="button" class="log-open" data-logrun="${logRunIndex(run)}">открыть лог</button>`
       : "—";
     return `<details class="run">
       <summary>
@@ -215,46 +230,10 @@ function renderRuns(runs) {
     </details>`;
   }).join("");
   host.innerHTML = items;
-  attachLogViewers(host);
-}
-
-function attachLogViewers(host) {
-  for (const button of host.querySelectorAll("button.log-toggle")) {
-    button.addEventListener("click", async () => {
-      const pre = button.closest("dd").querySelector("pre.log-view");
-      if (!pre) return;
-      if (!pre.hidden && pre.textContent) {
-        pre.hidden = true;
-        button.textContent = "показать здесь";
-        return;
-      }
-      if (pre.dataset.loaded === "1") {
-        pre.hidden = false;
-        button.textContent = "спрятать";
-        return;
-      }
-      button.disabled = true;
-      button.textContent = "загружаю…";
-      try {
-        const response = await fetch(btn_path(button));
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        pre.textContent = await response.text();
-        pre.dataset.loaded = "1";
-        pre.hidden = false;
-        button.textContent = "спрятать";
-      } catch (err) {
-        pre.textContent = `лог не загрузился: ${err.message}`;
-        pre.hidden = false;
-        button.textContent = "показать здесь";
-      } finally {
-        button.disabled = false;
-      }
-    });
-  }
-}
-
-function btn_path(button) {
-  return button.dataset.log || "";
+  host.onclick = (event) => {
+    const button = event.target.closest("button.log-open");
+    if (button) openLogModal(LOG_RUNS[Number(button.dataset.logrun)]);
+  };
 }
 
 main();
