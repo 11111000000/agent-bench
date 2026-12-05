@@ -317,10 +317,11 @@ def measure(
 
     transcript_text = transcript.read_text(encoding="utf-8", errors="replace")
     check_text = check_output.read_text(encoding="utf-8", errors="replace")
-    marker = adapter_json.get("provider_error") or provider_marker(transcript_text)
+    declared = adapter_json.get("provider_error")
+    marker = declared or provider_marker(transcript_text)
     usage = adapter_json.get("usage") or None
 
-    status = classify(adapter_exit, timed_out, check_exit, marker)
+    status = classify(adapter_exit, timed_out, check_exit, declared)
     reason = describe(
         status, adapter_exit, timed_out, check_exit, marker, check_text
     )
@@ -353,15 +354,24 @@ def measure(
 
 
 def classify(
-    adapter_exit: int, timed_out: bool, check_exit: int | None, marker: object
+    adapter_exit: int,
+    timed_out: bool,
+    check_exit: int | None,
+    declared: object,
 ) -> str:
+    """Return the status of one measurement.
+
+    `blocked` requires the adapter itself to declare a provider failure --
+    through its exit code 4 or through adapter.json.  A marker that a
+    transcript tail merely contains is not a provider failure: pi prints
+    its model warnings on every run, and an agent may quote a provider
+    error while doing its work.  Only the adapter knows.
+    """
     if adapter_exit == 3:
         return "not-available"
-    if marker and check_exit != 0:
-        return "blocked"
     if timed_out and check_exit != 0:
         return "timeout"
-    if adapter_exit == 4 and check_exit != 0:
+    if (adapter_exit == 4 or declared) and check_exit != 0:
         return "blocked"
     if adapter_exit not in (0,) and check_exit != 0:
         return "error"
@@ -407,6 +417,13 @@ def describe(
         )
     if adapter_exit != 0 and status not in ("blocked", "not-available", "error"):
         parts.append(f"the adapter exited {adapter_exit}")
+    if (
+        status not in ("blocked",)
+        and isinstance(marker, str)
+        and marker
+        and marker not in (" ".join(parts))
+    ):
+        parts.append(f"a provider marker appeared in the transcript: {marker}")
     return "; ".join(parts)
 
 
