@@ -41,7 +41,7 @@
 
     <section id="matrix">
       <h2>Матрица задач</h2>
-      <p class="note">Последний зафиксированный прогон каждого агента на каждой задаче. Цвета, которые не про провал: <span class="badge timeout">timeout</span> — не уложился в лимит, <span class="badge blocked">blocked</span> — упал провайдер, агент не измерялся, <span class="badge error">error</span> — сломался сам каркас, <span class="badge na">not-available</span> — не установлен.</p>
+      <p class="note">Последний зафиксированный прогон каждого агента на каждой задаче; клик по ячейке открывает лог прогона. Цвета, которые не про провал: <span class="badge timeout">timeout</span> — не уложился в лимит, <span class="badge blocked">blocked</span> — упал провайдер, агент не измерялся, <span class="badge error">error</span> — сломался сам каркас, <span class="badge na">not-available</span> — не установлен.</p>
       <div id="matrix-table"></div>
     </section>
 
@@ -61,5 +61,6 @@
   </footer>
 
   <script src="script.js"></script>
+  <script src="log-view.js"></script>
 </body>
 </html>
