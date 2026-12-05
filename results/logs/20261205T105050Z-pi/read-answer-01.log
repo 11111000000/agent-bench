@@ -1,0 +1,14 @@
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3.1-Flash"
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3"
+Done.
+
+**`sales.csv`** (header + 3 rows):
+
+| item | quantity | unit_price | revenue |
+|---|---|---|---|
+| widget | 3 | 15 | 45 |
+| gadget | 2 | 20 | 40 |
+| doohickey | 5 | 3 | 15 |
+| | | **total** | **100** |
+
+Verified with two independent computations (awk and Python `csv.DictReader`), both returning 100. Written to `answer.txt` as the single integer `100` (with a trailing newline).

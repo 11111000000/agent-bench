@@ -219,3 +219,21 @@ footer .wrap {
   border-radius: 6px;
   padding: 16px;
 }
+
+/* Лог агента: ссылка на файл, кнопка «показать здесь» и сам лог. */
+details.run .body dd.log-cell a { color: var(--accent, #0d6fd1); }
+details.run button.log-toggle {
+  font: inherit; font-size: 12px; cursor: pointer;
+  color: var(--fg); background: var(--card);
+  border: 1px solid var(--border); border-radius: 6px; padding: 1px 8px;
+}
+details.run button.log-toggle:hover { border-color: var(--accent, #0d6fd1); }
+details.run button.log-toggle:disabled { opacity: 0.6; cursor: default; }
+details.run pre.log-view {
+  margin: 8px 0 0; padding: 10px 12px;
+  max-height: 420px; overflow: auto;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  font-family: var(--font-mono, ui-monospace, monospace); font-size: 11.5px; line-height: 1.45;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  color: var(--fg);
+}

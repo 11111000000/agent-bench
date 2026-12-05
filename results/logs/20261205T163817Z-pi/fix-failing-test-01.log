@@ -1,0 +1,25 @@
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3.1-Flash"
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3"
+Fixed. `calc-test.el` untouched; only `calc.el` changed.
+
+**Root cause:** `(/ 10 4)` in Emacs Lisp is integer division — it truncates to `2`. The test wants `2.5`.
+
+**Fix:** divide by `(float (length numbers))` so the division happens in floating point and the fractional part survives.
+
+```elisp
+(defun calc-average (numbers)
+  "Return the average of NUMBERS as a fraction.
+
+Dividing by a float keeps the fractional part that integer
+division would otherwise truncate."
+  (/ (apply '+ numbers) (float (length numbers))))
+```
+
+**Verification** (`emacs -Q --batch -L . -l calc-test.el -f ert-run-tests-batch-and-exit`):
+
+```
+passed  1/1  calc-average-keeps-the-fraction
+Ran 1 tests, 1 results as expected, 0 unexpected
+```
+
+Spot checks: `(1 2 3 4)` → `2.5`, `(2 3 4)` → `3.0`, `(1)` → `1.0`, `(1 2)` → `1.5`, `(1.0 2)` → `1.5`. Behavior on an empty list is unchanged (still a division-by-zero error, as before).

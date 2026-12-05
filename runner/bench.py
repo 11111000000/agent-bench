@@ -32,6 +32,17 @@ ARTIFACTS = RESULTS / "artifacts"
 
 CHECK_TIMEOUT = int(os.environ.get("AGENT_BENCH_CHECK_TIMEOUT", "300"))
 GRACE_SECONDS = 5.0
+LOG_MAX_BYTES = 131072
+LOG_KEEP_HEAD = 32768
+
+# The published log must not carry key-shaped strings.  The patterns are
+# deliberately narrow: a path like sk-gobject-introspection-1 is a library,
+# not a secret, and stays in the log.
+SECRET_PATTERNS = (
+    (re.compile(r"sk-[A-Za-z0-9]{20,}"), "sk-***"),
+    (re.compile(r"Bearer [A-Za-z0-9._-]{20,}"), "Bearer ***"),
+    (re.compile(r"\b[A-Fa-f0-9]{32,}\b"), "***"),
+)
 
 # The markers of a failure of the provider or of the transport to it, in the
 # tail of a transcript.  A provider that fails is not an agent that fails:
@@ -575,6 +586,13 @@ def command_aggregate(args: argparse.Namespace) -> int:
                     log(f"aggregate: skipping a broken line in {path}: {err}")
     records.sort(key=lambda r: (r.get("timestamp", ""), r.get("agent", "")))
 
+    logs_dir = RESULTS / "logs"
+    published = 0
+    for record in records:
+        export_agent_log(record, logs_dir)
+        if record.get("log"):
+            published += 1
+
     agents: dict[str, dict] = {}
     for record in records:
         agent = agents.setdefault(
@@ -623,7 +641,72 @@ def command_aggregate(args: argparse.Namespace) -> int:
         json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     log(f"aggregate: {len(records)} record(s) -> results/results.json")
+    log(f"aggregate: {published} agent log(s) -> results/logs/")
     return 0
+
+
+def export_agent_log(record: dict, logs_dir: Path) -> None:
+    """Publish the agent's own log beside its verdict.
+
+    For Yeah the log is the session journal — the tool calls and the
+    answers of the run.  For every other harness it is the transcript the
+    adapter wrote.  A log that is not there is published as nothing: the
+    record says null, and the site shows no link.  The log is scrubbed of
+    key-shaped strings and capped at {} bytes; a capped log keeps its head
+    and its tail and says in the middle that it was capped.
+    """.format(LOG_MAX_BYTES)
+    artifacts = record.get("artifacts") or {}
+    adapter_json = {}
+    adapter_path = artifacts.get("adapter_json")
+    if adapter_path:
+        path = ROOT / adapter_path
+        if path.is_file():
+            try:
+                adapter_json = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                adapter_json = {}
+
+    candidates = []
+    session_path = adapter_json.get("session_path")
+    if isinstance(session_path, str) and session_path:
+        candidates.append(("journal", Path(session_path)))
+    transcript_path = artifacts.get("transcript")
+    if transcript_path:
+        candidates.append(("transcript", ROOT / transcript_path))
+
+    source = None
+    for kind, path in candidates:
+        if path.is_file() and path.stat().st_size > 0:
+            source = (kind, path)
+            break
+    if source is None:
+        record["log"] = None
+        return
+    kind, path = source
+
+    text = path.read_text(encoding="utf-8", errors="replace")
+    for pattern, replacement in SECRET_PATTERNS:
+        text = pattern.sub(replacement, text)
+    data = text.encode("utf-8")
+    truncated = len(data) > LOG_MAX_BYTES
+    if truncated:
+        tail_keep = LOG_MAX_BYTES - LOG_KEEP_HEAD
+        marker = (
+            f"\n\n… лог обрезан до {LOG_MAX_BYTES} байт: "
+            f"показано начало и конец; полный файл остался на машине стенда …\n\n"
+        ).encode("utf-8")
+        data = data[:LOG_KEEP_HEAD] + marker + data[-tail_keep:]
+
+    run_id = record.get("run_id") or "unknown-run"
+    out = logs_dir / str(run_id) / f"{record.get('task', 'task')}-{record.get('attempt', 1):02d}.log"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(data)
+    record["log"] = {
+        "path": relative(out),
+        "bytes": len(data),
+        "truncated": truncated,
+        "source": kind,
+    }
 
 
 def main() -> int:

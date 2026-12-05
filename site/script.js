@@ -48,6 +48,12 @@ function fmtWhen(iso) {
   return iso ? iso.replace("T", " ").replace("Z", " UTC") : "—";
 }
 
+function fmtBytes(bytes) {
+  if (bytes == null) return "";
+  if (bytes < 1024) return `${bytes} Б`;
+  return `${(bytes / 1024).toFixed(1)} КБ`;
+}
+
 function metric(label, value, sub) {
   return `<div class="card"><div class="label">${esc(label)}</div>` +
     `<div class="value">${esc(value)}</div>` +
@@ -179,6 +185,12 @@ function renderRuns(runs) {
     const usage = run.usage
       ? `вход ${fmtNumber(run.usage.input_tokens)} · выход ${fmtNumber(run.usage.output_tokens)} · инструменты ${fmtNumber(run.usage.tool_calls)}`
       : "—";
+    const log = run.log || null;
+    const logCell = log
+      ? `<a href="${esc(log.path)}" target="_blank" rel="noopener">файл ${fmtBytes(log.bytes)}${log.truncated ? " (обрезан)" : ""}</a>` +
+        ` · <button type="button" class="log-toggle" data-log="${esc(log.path)}">показать здесь</button>` +
+        `<pre class="log-view" hidden></pre>`
+      : "—";
     return `<details class="run">
       <summary>
         ${badge(run.status)}
@@ -195,6 +207,7 @@ function renderRuns(runs) {
           <dt>код адаптера</dt><dd>${esc(run.adapter_exit ?? "—")}</dd>
           <dt>время</dt><dd>${fmtDuration(run.duration_seconds)} (проверка ${fmtDuration(run.check_duration_seconds)})</dd>
           <dt>стоимость</dt><dd>${usage}</dd>
+          <dt>лог агента</dt><dd class="log-cell">${logCell}</dd>
           <dt>причина</dt><dd>${esc(run.reason || "—")}</dd>
           <dt>id прогона</dt><dd>${esc(run.run_id || "—")}${run.attempt > 1 ? ` · попытка ${esc(run.attempt)}` : ""}</dd>
         </dl>
@@ -202,6 +215,46 @@ function renderRuns(runs) {
     </details>`;
   }).join("");
   host.innerHTML = items;
+  attachLogViewers(host);
+}
+
+function attachLogViewers(host) {
+  for (const button of host.querySelectorAll("button.log-toggle")) {
+    button.addEventListener("click", async () => {
+      const pre = button.closest("dd").querySelector("pre.log-view");
+      if (!pre) return;
+      if (!pre.hidden && pre.textContent) {
+        pre.hidden = true;
+        button.textContent = "показать здесь";
+        return;
+      }
+      if (pre.dataset.loaded === "1") {
+        pre.hidden = false;
+        button.textContent = "спрятать";
+        return;
+      }
+      button.disabled = true;
+      button.textContent = "загружаю…";
+      try {
+        const response = await fetch(btn_path(button));
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        pre.textContent = await response.text();
+        pre.dataset.loaded = "1";
+        pre.hidden = false;
+        button.textContent = "спрятать";
+      } catch (err) {
+        pre.textContent = `лог не загрузился: ${err.message}`;
+        pre.hidden = false;
+        button.textContent = "показать здесь";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+}
+
+function btn_path(button) {
+  return button.dataset.log || "";
 }
 
 main();

@@ -1,0 +1,10 @@
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3.1-Flash"
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3"
+Done. `summary.txt` contains exactly two lines:
+
+```
+errors: 4
+warnings: 3
+```
+
+Counts from `app.log` (11 lines): 4 lines contain `ERROR`; 3 lines contain `WARN` without `ERROR` (lines 2, 4, 7). No line contains both, so the "WARN but not ERROR" filter matches all three WARN lines.

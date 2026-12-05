@@ -1,0 +1,17 @@
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3.1-Flash"
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3"
+Done. The rename is complete and verified.
+
+**Changes:**
+
+- `records.el` — `(defun legacy-format (record)` → `(defun record-format (record)`. The body and docstring are untouched, so behaviour is identical.
+- `main.el` — the caller in `render-records` now uses `#'record-format`.
+- `refactor-test.el` — not modified.
+
+**Verification:**
+
+- `grep` confirms the only remaining mention of `legacy-format` is inside `refactor-test.el`, where it appears in `(should-not (fboundp 'legacy-format))` — i.e. the test that asserts the old name is gone.
+- `emacs -Q --batch -L . -l ert -l refactor-test.el -f ert-run-tests-batch-and-exit` → **2 tests, 2 results as expected, 0 unexpected**.
+- A direct smoke run of `render-records` returns `("apple: 3" "pear: 5")`, matching the previous output.
+
+The diff is 2 files changed, 1 insertion and 1 deletion each.

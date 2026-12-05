@@ -1,0 +1,11 @@
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3.1-Flash"
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3"
+Fixed `stats.py` — the test now prints `ok`.
+
+The original always indexed `ordered[len(ordered) // 2]`, which is the correct middle for odd lengths but the *upper* middle for even lengths. `median([2, 20])` returned `20` instead of `11`.
+
+The fix branches on parity:
+- odd length → `ordered[count // 2]`
+- even length → `(ordered[middle - 1] + ordered[middle]) / 2`
+
+`test_stats.py` was left untouched.

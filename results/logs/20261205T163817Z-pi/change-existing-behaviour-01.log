@@ -1,0 +1,21 @@
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3.1-Flash"
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3"
+Done.
+
+**File changed:** `results/artifacts/20261205T163817Z-pi/change-existing-behaviour-01/workspace/strings.el` (only file touched; `strings-test.el` is byte-for-byte unchanged)
+
+```elisp
+(defun trim-spaces (s)
+  "Return S without leading and trailing spaces."
+  (let ((trimmed (replace-regexp-in-string "\\`[ ]*" "" s)))
+    (replace-regexp-in-string "[ ]*\\'" "" trimmed)))
+```
+
+The leading anchor `\`` matches and removes the run of spaces at the start, then `\'` (end of string, not end of line) removes the run at the end. Name, arity, docstring and the rest of the file are untouched.
+
+Notes on the implementation:
+- I first tried `(string-trim s " ")`, but it failed the test: in Emacs 30 `string-trim` changed to `(fn STRING &optional TRIM-LEFT TRIM-RIGHT)` with *regexp* arguments, so `" "` matched exactly one space per side and `"  hi  "` came back as `" hi"`. The regex version above has no such version-dependent semantics.
+- Trimming in two steps (rather than computing both offsets in one pass) matters for the all-spaces case: with `"   "` both matches would cover the same run and produce an inverted range, whereas trimming sequentially yields `""`.
+- Only literal spaces are removed, matching the original `[ ]*` behaviour — tabs and internal whitespace are left alone.
+
+Verification: the task's `check.sh` (`emacs -Q --batch -L . -l strings-test.el -f ert-run-tests-batch-and-exit`) exits 0 with 1/1 test passing, and extra cases check out (`""` → `""`, `"hi"` → `"hi"`, `"  a  b  "` → `"a  b"`, tabs preserved). The byte-compiler's `lexical-binding`/mode-line warning is pre-existing in the original file and was left alone.

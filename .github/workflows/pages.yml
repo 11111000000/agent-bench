@@ -27,6 +27,7 @@ jobs:
           mkdir -p site/results
           cp results/results.json site/results/results.json
           cp tasks/manifest.json site/results/manifest.json
+          if [ -d results/logs ]; then cp -r results/logs site/results/logs; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -1,0 +1,17 @@
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3.1-Flash"
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3"
+Done.
+
+**`/home/az/Projects/agent-bench/results/artifacts/20261205T163817Z-pi/log-report-01/workspace/summary.txt`**
+
+```
+errors: 4
+warnings: 3
+```
+
+Breakdown of the 11 lines in `app.log`:
+- **ERROR (4):** `09:01:12`, `09:01:15`, `09:04:02`, `09:06:19`
+- **WARN without ERROR (3):** `09:00:07`, `09:01:13`, `09:03:11`
+- No line contained both words, so the two counts don't overlap. The remaining 4 lines are `INFO`.
+
+The file contains exactly two lines with no extra content.

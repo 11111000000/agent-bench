@@ -1,0 +1,6 @@
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3.1-Flash"
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3"
+Done.
+
+- `compute.sh` sums `numbers.txt` (`3`, `5`, `7`) and prints `sum=15`.
+- Captured its stdout byte-for-byte into `output.txt` (7 bytes: `sum=15\n`) via `./compute.sh > output.txt`, so the file contains exactly what the command printed and nothing else.
