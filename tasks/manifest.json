@@ -104,6 +104,14 @@
       "directory": "tasks/general/json-transform",
       "prompt": "The task workspace is %workspace%. Read the file `data.json` in it, which holds a list of sale records with the fields `product`, `quantity` and `price`. Write the file `out.json` in the same directory with exactly two keys: `total`, the sum of quantity times price over every record, and `best`, the name of the product with the highest single-record revenue. Write no other keys in the file.",
       "check": "bash check.sh"
+    },
+    {
+      "id": "landing-page",
+      "track": "general",
+      "title": "Build a single-page website from a brief",
+      "directory": "tasks/general/landing-page",
+      "prompt": "The task workspace is %workspace%. Build a small single-page website for the workshop \"Nord Kite\", which sews kites by hand. Create `index.html` and `styles.css` in the workspace. Requirements: the document starts with <!DOCTYPE html> and uses lang=\"en\"; the title is exactly `Nord Kite - Handmade Kites`; exactly one h1 with the text `Nord Kite`; a top navigation with three links to the anchors #services, #about, #contact; three sections with those ids, each headed by an h2 (Services, About, Contact); in Contact, a link mailto:hello@nordkite.example and a link tel:+15551234567; the styles live in `styles.css`, linked relatively; no external resources of any kind (no http or https URLs in src or href); a meta viewport tag must be present.",
+      "check": "bash check.sh"
     }
   ]
 }
