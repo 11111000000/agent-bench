@@ -175,6 +175,8 @@ function ensureLogModal() {
   if (backdrop) return backdrop;
   backdrop = document.createElement("div");
   backdrop.id = "log-modal-backdrop";
+  // Стили стоят на классе: без него подложка — голый div в конце страницы.
+  backdrop.className = "log-modal-backdrop";
   backdrop.hidden = true;
   backdrop.innerHTML = `
     <div class="log-modal" role="dialog" aria-modal="true">
@@ -227,6 +229,7 @@ function drawLogEvents(parsed, showService) {
 function closeLogModal() {
   const backdrop = document.getElementById("log-modal-backdrop");
   if (backdrop) backdrop.hidden = true;
+  document.documentElement.style.overflow = "";
 }
 
 async function openLogModal(run) {
@@ -237,6 +240,8 @@ async function openLogModal(run) {
   const body = document.getElementById("log-modal-body");
   backdrop.dataset.parsed = "";
   backdrop.hidden = false;
+  // Страница под модалкой не прокручивается: прокрутка живёт в логе.
+  document.documentElement.style.overflow = "hidden";
   title.innerHTML = `<span class="mono">${esc(run.agent)}</span> / <span class="mono">${esc(run.task)}</span> ${badge(run.status)}`;
   meta.textContent = [
     run.model || "default",
@@ -252,6 +257,7 @@ async function openLogModal(run) {
   }
   if (!run.log || !run.log.path) {
     body.innerHTML = `<div class="empty">У этого прогона лога нет: агент был остановлен до записи чего-либо.</div>`;
+    document.getElementById("log-modal-close").focus();
     return;
   }
   body.innerHTML = `<p class="note">загружаю ${esc(run.log.path)}…</p>`;
@@ -265,5 +271,8 @@ async function openLogModal(run) {
     drawLogEvents(parsed, service);
   } catch (err) {
     body.innerHTML = `<div class="error-box">лог не загрузился: ${esc(err.message)}</div>`;
+  } finally {
+    body.scrollTop = 0;
+    document.getElementById("log-modal-close").focus();
   }
 }
