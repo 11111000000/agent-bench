@@ -1,60 +1,151 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>agent-bench — Yeah, Codex, Pi on the same tasks</title>
-  <meta name="description" content="A neutral stand that gives the same tasks to the Yeah, Codex and Pi agent harnesses, judges them with the same checks, and publishes the measurements.">
-  <link rel="stylesheet" href="style.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2338bdf8'/%3E%3Cpath d='M8 20l6-9 4 6 6-9' stroke='%23052' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-bench — Yeah, Codex and Pi on the same tasks</title>
+<meta name="description" content="A GNU Emacs frame holding the results of agent-bench: the same tasks given to the Yeah, Codex and Pi harnesses, judged by the same checks.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#d9d9d9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23d9d9d9'/%3E%3Ctext x='16' y='22' font-size='16' font-family='monospace' text-anchor='middle' fill='%23000'%3Eλ%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script>
+  (function () {
+    try {
+      if (window.localStorage.getItem("agent-bench-theme") === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
+    } catch (error) { /* the default theme stands */ }
+  })();
+</script>
 </head>
 <body>
-  <header>
-    <div class="wrap">
-      <h1>agent<span class="accent">-bench</span></h1>
-      <p class="tagline">Yeah, Codex and Pi on the same tasks, judged by the same checks.</p>
-      <nav>
-        <a href="https://github.com/11111000000/agent-bench">repository</a>
-        <a href="https://github.com/11111000000/agent-bench/blob/main/DESIGN.md">design</a>
-        <a href="https://github.com/11111000000/agent-bench/blob/main/tasks/README.md">tasks</a>
-        <a href="https://github.com/11111000000/agent-bench/blob/main/adapters/README.md">adapters</a>
+<a class="skip-link" href="#results">Skip to results</a>
+
+<div class="frame">
+  <!-- ============================ MENU BAR ============================ -->
+  <header class="menu-bar">
+    <div class="menu-bar__inner">
+      <a class="wordmark" href="#results" aria-label="agent-bench — beginning of buffer">
+        <span class="wordmark__paren" aria-hidden="true">(</span><span class="wordmark__name">agent-bench</span><span class="wordmark__paren" aria-hidden="true">)</span>
+      </a>
+      <nav class="menus" aria-label="Main menu">
+        <div class="menu"><a class="menu__title" href="#results"><span class="mnemonic">R</span>esults</a></div>
+        <div class="menu"><a class="menu__title" href="#tasks"><span class="mnemonic">T</span>asks</a></div>
+        <div class="menu"><a class="menu__title" href="#method"><span class="mnemonic">M</span>ethod</a></div>
+        <div class="menu"><a class="menu__title" href="https://github.com/11111000000/agent-bench" rel="noopener">Repo</a></div>
+        <div class="menu"><button type="button" class="menu__title theme-toggle" id="theme-toggle">◐ <span class="mnemonic">T</span>heme</button></div>
       </nav>
     </div>
   </header>
 
-  <main class="wrap">
-    <section id="summary" class="cards" aria-label="summary"></section>
-
-    <section id="agents">
-      <h2>Agents</h2>
-      <div id="agent-table"></div>
-    </section>
-
-    <section id="matrix">
-      <h2>Task matrix</h2>
-      <p class="note">The latest recorded run of every agent on every task. A run that was never measured keeps its own colour: <span class="badge timeout">timeout</span>, <span class="badge blocked">blocked</span>, <span class="badge error">error</span> and <span class="badge na">not-available</span> are not failures.</p>
-      <div id="matrix-table"></div>
-    </section>
-
-    <section id="runs">
-      <h2>Run log</h2>
-      <p class="note">Every measurement, newest first, with the reason the runner recorded.</p>
-      <div id="run-list"></div>
-    </section>
-
-    <section id="method">
-      <h2>How to read this</h2>
-      <p>This page reports measurements; it does not crown a winner and declares no threshold. The tracks (Emacs — the home turf of Yeah — and general, the common ground) are kept separate. Usage an adapter cannot extract honestly is shown as “—”, never as zero. The method is in <a href="https://github.com/11111000000/agent-bench/blob/main/DESIGN.md">DESIGN.md</a>.</p>
-    </section>
-  </main>
-
-  <footer>
-    <div class="wrap">
-      <span id="footer-note"></span>
-      <a href="https://github.com/11111000000/agent-bench">github.com/11111000000/agent-bench</a>
+  <!-- ============================ TAB BAR ============================ -->
+  <div class="tab-bar" role="tablist" aria-label="Open buffers">
+    <div class="tab-bar__tabs">
+      <a class="tab tab--current" href="#results" role="tab" aria-selected="true">*results*</a>
+      <a class="tab" href="#tasks" role="tab">*tasks*</a>
+      <a class="tab" href="#method" role="tab">*method*</a>
+      <a class="tab" href="https://github.com/11111000000/agent-bench/blob/main/DESIGN.md" role="tab">DESIGN.md</a>
     </div>
-  </footer>
+  </div>
 
-  <script src="script.js"></script>
+  <!-- ============================ HEADER LINE ============================ -->
+  <div class="header-line">
+    <div class="frame-width header-line__inner">
+      <span class="header-line__left">
+        <span class="header-line__item">GNU Emacs 30.2</span>
+        <span class="header-line__sep" aria-hidden="true">·</span>
+        <span class="header-line__item">agent-bench</span>
+      </span>
+      <span class="header-line__right">
+        <span class="header-line__item">yeah</span>
+        <span class="header-line__sep" aria-hidden="true">·</span>
+        <span class="header-line__item">codex</span>
+        <span class="header-line__sep" aria-hidden="true">·</span>
+        <span class="header-line__item">pi</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- ============================ WINDOW ============================ -->
+  <div class="window">
+    <div class="fringe" aria-hidden="true"></div>
+    <main class="buffer" id="main">
+
+      <section id="results">
+        <h2 class="headline"><span class="org-star" aria-hidden="true">**</span> Results</h2>
+        <p class="lede">One stand, three agent harnesses — <strong>Yeah</strong>, <strong>Codex</strong>, <strong>Pi</strong> — given
+        <em>the same tasks</em> in fresh workspaces and judged by <em>the same checks</em>. No thresholds, no winners: what is
+        measured is written down, and a run that was never measured keeps its own colour.</p>
+
+        <div id="summary" class="status-grid" aria-label="Summary"></div>
+
+        <h3 class="headline headline--minor"><span class="org-star" aria-hidden="true">***</span> By agent</h3>
+        <div id="agent-table"></div>
+
+        <h3 class="headline headline--minor"><span class="org-star" aria-hidden="true">***</span> Task matrix</h3>
+        <p class="note">The latest recorded run of every agent on every task. <span class="face-success">passed</span> ·
+        <span class="face-error">failed</span> · <span class="face-warning">timeout</span> ·
+        <span class="face-info">blocked</span> (provider) · <span class="face-error">error</span> (harness) ·
+        <span class="face-shadow">not-available</span> — none of the last four is a failure of the agent.</p>
+        <div id="matrix-table"></div>
+
+        <h3 class="headline headline--minor"><span class="org-star" aria-hidden="true">***</span> Run log</h3>
+        <p class="note">Every measurement, newest first, with the reason the runner recorded.</p>
+        <div id="run-list"></div>
+      </section>
+
+      <section id="tasks">
+        <h2 class="headline"><span class="org-star" aria-hidden="true">**</span> Tasks</h2>
+        <p class="lede">A task is a directory: a prompt, a <code>setup/</code>, and a <code>check.sh</code> that runs in a fresh
+        workspace and decides the outcome. The prompt names <code>%workspace%</code>; the runner substitutes the absolute path
+        before any agent sees it. Tracks are kept separate: <strong>emacs</strong> is the home turf of Yeah, <strong>general</strong>
+        is the common ground.</p>
+        <div id="task-table"></div>
+      </section>
+
+      <section id="method">
+        <h2 class="headline"><span class="org-star" aria-hidden="true">**</span> Method</h2>
+        <p class="lede">Every harness is an adapter — one shell script, one contract. The runner gives each run a fresh workspace,
+        the exact same prompt, one turn limit, and a closed stdin; on timeout it stops the whole process group. The check decides;
+        the runner records. Absent usage is <code>—</code>, never zero.</p>
+        <div class="split">
+          <div class="invariant">The runner belongs to no participant.</div>
+          <div class="invariant">A check that passes before the work is a rubber stamp.</div>
+          <div class="invariant">Unknown is not pass.</div>
+          <div class="invariant">No threshold, no verdict — the reader decides.</div>
+        </div>
+        <p class="note">The full fairness contract and the named biases live in
+        <a href="https://github.com/11111000000/agent-bench/blob/main/DESIGN.md">DESIGN.md</a> of the
+        <a href="https://github.com/11111000000/agent-bench">repository</a>.</p>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ============================ MODE LINE ============================ -->
+  <div class="mode-line">
+    <div class="frame-width mode-line__inner">
+      <span class="mode-line__dash" aria-hidden="true">--</span>
+      <span class="mode-line__name" id="ml-name">*results*</span>
+      <span class="mode-line__dash" aria-hidden="true">:</span>
+      <span class="mode-line__item" id="ml-counts">all</span>
+      <span class="mode-line__fill" aria-hidden="true"></span>
+      <span class="mode-line__item">(Agent Bench)</span>
+      <span class="mode-line__item" id="ml-updated"></span>
+      <span class="mode-line__dash" aria-hidden="true">--</span>
+    </div>
+  </div>
+
+  <!-- ============================ ECHO AREA ============================ -->
+  <div class="echo-area">
+    <div class="frame-width echo-area__inner">
+      <span class="echo-area__prompt">Find results:</span>
+      <span class="echo-area__file">~/Projects/agent-bench/results/results.json</span>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
 </body>
 </html>

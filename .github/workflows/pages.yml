@@ -22,10 +22,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Copy the results beside the site
+      - name: Copy the data beside the site
         run: |
           mkdir -p site/results
           cp results/results.json site/results/results.json
+          cp tasks/manifest.json site/results/manifest.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
