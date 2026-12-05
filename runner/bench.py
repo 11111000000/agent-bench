@@ -440,7 +440,7 @@ def write_record(run_id: str, record: dict) -> None:
 
 
 def command_run(args: argparse.Namespace) -> int:
-    tasks = select_tasks(load_manifest(), args.task, args.track)
+    tasks = select_tasks(load_manifest(), args.task or [], args.track or [])
     agents = args.agent
     for agent in agents:
         if not (ROOT / "adapters" / f"{agent}.sh").is_file():
