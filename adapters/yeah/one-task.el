@@ -189,25 +189,38 @@ is skipped: a reader must not die on a journal a run left half written."
               (let ((turn (yeah-control-active-turn control)))
                 (unless turn
                   (error "the run did not start"))
-                (let* ((state (agent-bench-yeah--wait turn timeout))
+                ;; The internal deadline is ninety seconds short of the
+                ;; limit of the runner: the driver must finish, write its
+                ;; adapter.json and leave with the right exit code before
+                ;; the runner stops the process group.
+                (let* ((state (agent-bench-yeah--wait
+                               turn (max 60 (- timeout 90))))
+                       (stalled (not (yeah-turn-done turn)))
                        (journal (plist-get session :path))
                        (provider-error
-                        (agent-bench-yeah--provider-error journal)))
+                        (or (agent-bench-yeah--provider-error journal)
+                            (and stalled
+                                 "the model request never returned before the deadline"))))
                   (agent-bench-yeah--write-adapter-json
                    artifacts
                    (append
                     (list (cons "agent" "yeah")
                           (cons "model" model)
-                          (cons "turn_state" (format "%s" state))
+                          (cons "turn_state"
+                                (format "%s" (if stalled 'stalled state)))
                           (cons "session_path" (or journal :null))
                           (cons "usage"
                                 (agent-bench-yeah--usage journal)))
                     (when provider-error
                       (list
                        (cons "provider_error"
-                             (format "%s"
-                                     (alist-get 'payload provider-error)))))))
-                  (message "agent-bench-yeah: the turn ended in %s" state)
+                             (if (stringp provider-error)
+                                 provider-error
+                               (format "%s"
+                                       (alist-get 'payload
+                                                  provider-error))))))))
+                  (message "agent-bench-yeah: the turn ended in %s"
+                           (if stalled 'stalled state))
                   (kill-emacs (if provider-error 4 0))))))
         (error
          (message "agent-bench-yeah: the harness failed: %s"
