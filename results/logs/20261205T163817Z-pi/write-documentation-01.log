@@ -1,0 +1,10 @@
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3.1-Flash"
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3"
+Done. `money.md` is written at `results/artifacts/20261205T163817Z-pi/write-documentation-01/workspace/money.md`.
+
+**What it contains**, matching the two functions actually defined in `money.el`:
+
+- `## money-add` — `Signature: (money-add A B)`, `Summary: Returns the sum of the two amounts passed as arguments.`
+- `## money-zero-p` — `Signature: (money-zero-p AMOUNT)`, `Summary: Returns non-nil when the amount given as the argument is zero, and nil otherwise.`
+
+**Verification:** I ran the task's own `tasks/emacs/write-documentation/check.sh` against the workspace — it exits 0. The headings are whole-line matches (`## money-add` / `## money-zero-p`), each `Signature:` line names its own function with its arguments, and each `Summary:` is a single self-contained sentence on one line, giving the two `Summary:` lines the check counts. I did not modify `money.el` or anything else in the workspace.

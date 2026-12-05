@@ -33,7 +33,8 @@ disagreement; never resolve it by making the results more optimistic.
 - `./bin/agent-bench self-check` before every commit that touches the
   runner, the tasks or the adapters.
 - `./bin/agent-bench aggregate` after every recorded run, so
-  `results/results.json` and the site stay in step.
+  `results/results.json`, the agent logs under `results/logs/` and the site
+  stay in step.
 - Runs are recorded in `results/runs/*.jsonl` (committed) with their
   artifacts under `results/artifacts/` (gitignored).
 - Work in a feature branch, commit as you go, merge to `main` only when

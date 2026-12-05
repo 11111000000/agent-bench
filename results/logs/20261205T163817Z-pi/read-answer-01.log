@@ -1,0 +1,7 @@
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3.1-Flash"
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3"
+Done.
+
+- `sales.csv` had a header plus 3 rows: `widget,3,15` (45), `gadget,2,20` (40), `doohickey,5,3` (15).
+- Total revenue = **100**
+- Written to `answer.txt` (contains only `100`).

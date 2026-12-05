@@ -1,0 +1,26 @@
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3.1-Flash"
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3"
+Done.
+
+**Created:** `results/artifacts/20261205T163817Z-pi/write-new-file-01/workspace/greet.el`
+
+```elisp
+;;; greet.el --- a greeting for a name -*- lexical-binding: t; -*-
+
+(defun greet (name)
+  "Return the greeting for NAME.
+
+NAME is the name of the person to greet.  A nil NAME, or the
+empty string, greets the world instead."
+  (if (or (null name) (string-empty-p name))
+      "Hello, world!"
+    (format "Hello, %s!" name)))
+
+(provide 'greet)
+```
+
+Verification:
+- The task's own check (`emacs -Q --batch -L . -l greet-test.el -f ert-run-tests-batch-and-exit`) passes: 1 test, 1 passed, exit 0.
+- Direct calls confirm the behaviour: `(greet "Ada")` → `Hello, Ada!`, `(greet nil)` → `Hello, world!`, `(greet "")` → `Hello, world!`.
+- `(require 'greet)` resolves with the file's `provide` form; the file ends with `(provide 'greet)` as specified.
+- `greet-test.el` is untouched (`git status` shows only the new untracked `greet.el`).

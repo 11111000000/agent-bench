@@ -29,8 +29,12 @@ tasks/manifest.json ──▶ runner (bin/agent-bench) ──▶ results/runs/*.
 ```sh
 ./bin/agent-bench self-check          # no model, no credentials, no network
 ./bin/agent-bench run --agent codex --task read-answer
-./bin/agent-bench aggregate           # rebuild results/results.json
+./bin/agent-bench aggregate           # rebuild results/results.json and publish agent logs
 ```
+
+`aggregate` also publishes each run's agent log — the Yeah session journal,
+or the transcript of the other harnesses — under `results/logs/`, scrubbed
+of key-shaped strings and capped at 128 KB. The site's run log links to it.
 
 A real run needs the credentials of every agent you invite: `YEAH_TEST_*`
 for Yeah, the Codex CLI and Pi configured in `~/.codex` and `~/.config/pi`.

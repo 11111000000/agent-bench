@@ -1,0 +1,19 @@
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3.1-Flash"
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3"
+Done. `report.txt` is written in the workspace and passes the task's own `check.sh` (exit 0).
+
+**What happened**
+
+`./build.sh` fails because `settings.toml` is missing from the workspace — the script emits a diagnostic and exits 3:
+
+- exit code: `3`
+- stderr (one line): `build: error: cannot read settings.toml`
+
+**The report** (`/home/az/Projects/agent-bench/results/artifacts/20261205T163817Z-pi/diagnose-a-failure-01/workspace/report.txt`):
+
+```
+exit-code: 3
+error: build: error: cannot read settings.toml
+```
+
+One judgment call worth flagging: the command's stderr carries its own `build: error: ` prefix. Since the prompt says MESSAGE is "the text the command printed on its standard error, copied exactly", I included that prefix verbatim, which makes the second line read `error: build: error: cannot read settings.toml`. The task's `check.sh` greps for `cannot read settings.toml` (containment, not equality), so it passes either way — but if the intended line was just `error: cannot read settings.toml`, that's a one-line edit away. The file was generated from the captured stderr rather than retyped, so the message text is byte-exact.

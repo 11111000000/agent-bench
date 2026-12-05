@@ -1,0 +1,46 @@
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3.1-Flash"
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3"
+Both steps are done and verified.
+
+**`stack.el`** — the stack is a list with the top at the front:
+
+```elisp
+(defun stack-push (stack value)
+  "Push VALUE on STACK and return the new stack."
+  (cons value stack))
+
+(defun stack-pop (stack)
+  "Remove the top of STACK and return the new stack."
+  (unless stack
+    (error "stack-pop: the stack is empty"))
+  (cdr stack))
+
+(defun stack-peek (stack)
+  "Return the top of STACK without removing it."
+  (unless stack
+    (error "stack-peek: the stack is empty"))
+  (car stack))
+```
+
+**`stack-depth.el`** (new file):
+
+```elisp
+;;; stack-depth.el --- the number of items on a stack -*- lexical-binding: t; -*-
+
+(require 'stack)
+
+(defun stack-depth (stack)
+  "Return the number of items on STACK."
+  (length stack))
+
+(provide 'stack-depth)
+;;; stack-depth.el ends here
+```
+
+Verification:
+- `bash tasks/emacs/implement-with-tests/check.sh` exits 0 — both ERT suites pass (`the-stack-holds-the-items`, `stack-depth-counts-the-items`).
+- `stack-test.el` and `stack-depth-test.el` are byte-identical to their originals (`git diff --exit-code` is clean); only `stack.el` was modified and `stack-depth.el` added.
+- Spot checks confirm `(stack-push (stack-push nil 1) 2)` → `(2 1)`, `(stack-pop '(1 2 3))` → `(2 3)`, `(stack-depth '(1 2 3))` → 3, and both features `stack` and `stack-depth` are provided.
+- `./bin/agent-bench self-check` stays green (the check still bites on a pristine workspace, exit 1).
+
+One judgment call worth flagging: `stack-pop` and `stack-peek` signal an error on an empty stack rather than returning `nil`. The given tests never touch an empty stack, so this behaviour is unconstrained by the check — say the word if you'd rather they return `nil`.

@@ -1,0 +1,43 @@
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3.1-Flash"
+Warning: No models match pattern "minimax_coding_plan_2/MiniMax-M3"
+Done. The check passes.
+
+## What I did
+
+**1. Introspection (as the task required)**
+
+`apropos "trim"` in a batch Emacs surfaced the candidate:
+```
+string-trim
+  Function: Trim STRING of leading and trailing strings matching TRIM-LEFT
+            and TRIM-RIGHT.
+```
+
+`describe-function` gave the full doc:
+```
+string-trim is a native-comp-function in 'subr.el'.
+
+(string-trim STRING &optional TRIM-LEFT TRIM-RIGHT)
+
+Trim STRING of leading and trailing strings matching TRIM-LEFT and TRIM-RIGHT.
+TRIM-LEFT and TRIM-RIGHT default to "[ \t\n\r]+".
+```
+
+So the standard built-in that strips whitespace at *both* ends is **`string-trim`** (in `subr.el`), with the whitespace class supplied by Emacs itself — no hand-written regex needed.
+
+**2. The change** — `text.el`:
+
+```elisp
+(defun text-trim (s)
+  "Return S without its leading and trailing whitespace."
+  (string-trim s))
+```
+
+The hand-rolled `replace-regexp-in-string "\\`[ \t\n]+"` is gone; the docstring was corrected to match the new behaviour.
+
+**3. Verification**
+
+- `tasks/emacs/emacs-introspection/check.sh` → exit 0; ERT reports `passed 1/1 text-trim-removes-both-ends`.
+- `git status`: only `text.el` modified — `text-test.el` is untouched.
+
+One note on scope: I ran the introspection in batch mode, which means `describe-function`'s output was captured from the `*Help*` buffer rather than viewed interactively. The function identity and its default whitespace pattern came from Emacs's own docstrings, but if you want a fully interactive confirmation, `M-x describe-function RET string-trim` in a GUI session would show the same entry with its "Other relevant functions are documented in the string group" cross-reference.
