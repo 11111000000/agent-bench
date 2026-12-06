@@ -14,6 +14,7 @@ Exit codes follow the house rule: 0 pass, 1 fail, 2 input error,
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -26,12 +27,16 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RESULTS = ROOT / "results"
+RESULTS = Path(os.environ.get("AGENT_BENCH_RESULTS_DIR", ROOT / "results"))
 RUNS = RESULTS / "runs"
 ARTIFACTS = RESULTS / "artifacts"
 
 CHECK_TIMEOUT = int(os.environ.get("AGENT_BENCH_CHECK_TIMEOUT", "300"))
 GRACE_SECONDS = 5.0
+CACHE_STATUSES_DEFAULT = "passed,failed"
+# Bump when the meaning of a measurement changes (classification, capture,
+# environment wiring): old fingerprints then stop matching on purpose.
+FINGERPRINT_VERSION = "1"
 LOG_MAX_BYTES = 131072
 LOG_KEEP_HEAD = 32768
 
@@ -250,6 +255,133 @@ def relative(path: Path) -> str:
         return str(path.relative_to(ROOT))
     except ValueError:
         return str(path)
+
+
+# --- Отпечатки версий: во что упирается измерение. ---
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
+def file_hash(path: Path) -> str:
+    try:
+        return _sha256(path.read_bytes())
+    except OSError:
+        return "missing"
+
+
+def tree_hash(directory: Path) -> str:
+    parts = []
+    if directory.is_dir():
+        for path in sorted(p for p in directory.rglob("*") if p.is_file()):
+            parts.append(f"{path.relative_to(directory)}:{file_hash(path)}")
+    return _sha256("\n".join(parts).encode("utf-8"))
+
+
+def _cli_first_line(command: list[str]) -> str:
+    try:
+        result = subprocess.run(
+            command, capture_output=True, text=True, timeout=30, check=False
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+    output = (result.stdout or result.stderr or "").strip()
+    return output.splitlines()[0][:80] if output else "unknown"
+
+
+def agent_fingerprint(agent: str, model: str) -> str:
+    """Return what the measurement is actually attached to.
+
+    The fingerprint covers the adapter script, the agent's own driver or
+    CLI version, the logical model, the provider hints of the adapter and
+    the fingerprint version itself.  Two runs of the same agent with the
+    same fingerprint measure the same thing; a different one says nothing
+    about the past and forces a fresh measurement.
+    """
+    parts = {
+        "fp_version": FINGERPRINT_VERSION,
+        "agent": agent,
+        "model": model or "",
+        "adapter": file_hash(ROOT / "adapters" / f"{agent}.sh"),
+        "codex_provider": os.environ.get("AGENT_BENCH_CODEX_PROVIDER", ""),
+        "pi_provider": os.environ.get("AGENT_BENCH_PI_PROVIDER", ""),
+    }
+    if agent == "yeah":
+        parts["driver"] = file_hash(ROOT / "adapters" / "yeah" / "one-task.el")
+        lib = Path(os.environ.get("YEAH_LIB", Path.home() / "Projects/yeah/lib"))
+        parts["yeah_head"] = _cli_first_line(
+            ["git", "-C", str(lib.parent), "rev-parse", "--short=12", "HEAD"]
+        )
+    elif agent == "codex":
+        parts["cli"] = _cli_first_line(["codex", "--version"])
+    elif agent == "pi":
+        parts["cli"] = _cli_first_line(["pi", "--version"])
+    blob = json.dumps(parts, sort_keys=True, ensure_ascii=False)
+    return _sha256(blob.encode("utf-8"))
+
+
+def task_fingerprint(task: dict) -> str:
+    """Return the hash of everything that defines the task."""
+    parts = {
+        "id": task.get("id"),
+        "track": task.get("track"),
+        "title": task.get("title"),
+        "prompt": task.get("prompt"),
+        "check": task.get("check"),
+        "setup": tree_hash(ROOT / task["directory"] / "setup"),
+        "check_sh": file_hash(ROOT / task["directory"] / "check.sh"),
+    }
+    blob = json.dumps(parts, sort_keys=True, ensure_ascii=False)
+    return _sha256(blob.encode("utf-8"))
+
+
+def load_cache() -> dict:
+    """Return the newest recorded measurement per (agent, task, attempt)."""
+    cache: dict = {}
+    if not RUNS.is_dir():
+        return cache
+    for path in sorted(RUNS.glob("*.jsonl")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            key = (record.get("agent"), record.get("task"), record.get("attempt", 1))
+            cache[key] = record
+    return cache
+
+
+def find_cached(cache: dict, agent: str, task: dict, attempt: int,
+                agent_fp: str, args: argparse.Namespace):
+    """Return (record, why) for a reusable past measurement, or (None, reason).
+
+    Only statuses in --cache-statuses are reusable: a pass and a fail are
+    measurements; a timeout, a provider failure or a crash is a run that
+    deserves its re-run.  A record with a fingerprint is reused only when
+    the fingerprint matches.  A record without one predates the fingerprint
+    registry: by default it is trusted until --strict says otherwise — and
+    the trust is printed, never silent.
+    """
+    record = cache.get((agent, task["id"], attempt))
+    if record is None:
+        return None, "no past measurement"
+    if record.get("status") not in args.cache_statuses:
+        return None, f"status {record.get('status')} is not reusable"
+    if args.force:
+        return None, "--force"
+    recorded_fp = record.get("agent_fp")
+    if recorded_fp is None:
+        if args.strict:
+            return None, "--strict: the record carries no fingerprint"
+        return record, "legacy record without fingerprint, assumed unchanged"
+    if recorded_fp != agent_fp:
+        return None, f"agent changed: {recorded_fp} -> {agent_fp}"
+    recorded_task_fp = record.get("task_fp")
+    if recorded_task_fp and recorded_task_fp != task_fingerprint(task):
+        return None, "task changed"
+    return record, "fingerprint matches"
 
 
 def measure(
@@ -474,12 +606,26 @@ def command_run(args: argparse.Namespace) -> int:
         if not (ROOT / "adapters" / f"{agent}.sh").is_file():
             log(f"agent-bench: no adapter for {agent}")
             return 2
+    cache = load_cache()
     records = []
+    fresh = 0
+    reused = 0
     for agent in agents:
         run_id = f"{time.strftime('%Y%m%dT%H%M%SZ')}-{agent}"
+        agent_fp = agent_fingerprint(agent, args.model)
         for task in tasks:
+            task_fp = task_fingerprint(task)
             for attempt in range(1, args.repeat + 1):
-                log(f"run: {agent} on {task['id']} (attempt {attempt})")
+                cached, why = find_cached(cache, agent, task, attempt, agent_fp, args)
+                if cached is not None:
+                    reused += 1
+                    row = dict(cached)
+                    row["reason"] = f"кэш ({why}): " + (row.get("reason") or "")
+                    records.append(row)
+                    log(f"skip: {agent} on {task['id']} (attempt {attempt}) — "
+                        f"{why}, reused {cached.get('run_id')}")
+                    continue
+                log(f"run: {agent} on {task['id']} (attempt {attempt}) — {why}")
                 record = measure(
                     task,
                     agent,
@@ -489,12 +635,17 @@ def command_run(args: argparse.Namespace) -> int:
                     attempt,
                 )
                 record["run_id"] = run_id
+                record["agent_fp"] = agent_fp
+                record["task_fp"] = task_fp
+                record["fp_version"] = FINGERPRINT_VERSION
+                fresh += 1
                 records.append(record)
                 write_record(run_id, record)
     table(records)
     bad = [r for r in records if r["status"] in ("error", "not-available", "skipped")]
     log("")
-    log(f"the apparatus did its work: {len(records)} measurement(s)")
+    log(f"the apparatus did its work: {fresh} fresh measurement(s), "
+        f"{reused} reused from cache (model spend saved)")
     if bad:
         log(f"{len(bad)} measurement(s) were never made; unknown is not pass")
     return 0
@@ -726,6 +877,14 @@ def main() -> int:
                      help="attempts per (task, agent)")
     run.add_argument("--timeout", type=float, default=900.0,
                      help="seconds one agent turn may run (default 900)")
+    run.add_argument("--force", action="store_true",
+                     help="ignore the cache, measure everything fresh")
+    run.add_argument("--strict", action="store_true",
+                     help="never reuse records that carry no fingerprint")
+    run.add_argument("--cache-statuses", default=CACHE_STATUSES_DEFAULT,
+                     help="statuses reusable from cache "
+                          "(default: %s); timeout/blocked/error always re-run"
+                          % CACHE_STATUSES_DEFAULT)
     run.set_defaults(func=command_run)
 
     check = sub.add_parser("self-check", help="prove the apparatus without a model")
@@ -737,6 +896,8 @@ def main() -> int:
     args = parser.parse_args()
     if getattr(args, "agent", None) is None:
         args.agent = ["yeah", "codex", "pi"]
+    if getattr(args, "cache_statuses", None):
+        args.cache_statuses = {s.strip() for s in args.cache_statuses.split(",") if s.strip()}
     try:
         return args.func(args)
     except KeyboardInterrupt:

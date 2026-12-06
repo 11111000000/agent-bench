@@ -37,6 +37,10 @@ disagreement; never resolve it by making the results more optimistic.
   stay in step.
 - Runs are recorded in `results/runs/*.jsonl` (committed) with their
   artifacts under `results/artifacts/` (gitignored).
+- Runs are cached by the fingerprint of the agent and the task: an
+  unchanged (agent, task) pair with a recorded `passed`/`failed` is
+  skipped, and the skip is printed.  Never present a reused record as a
+  fresh measurement; `--force` exists for the true re-run.
 - Work in a feature branch, commit as you go, merge to `main` only when
   the self-check is green.  A merge to `main` deploys the site through
   GitHub Pages.
