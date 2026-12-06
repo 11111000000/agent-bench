@@ -41,6 +41,19 @@ for Yeah, the Codex CLI and Pi configured in `~/.codex` and `~/.config/pi`.
 For a same-model run, give `--model` and the per-agent provider hints from
 [`adapters/README.md`](adapters/README.md).
 
+## The economy: unchanged versions are not re-run
+
+Every measurement is stamped with the fingerprint of what it measured: the
+adapter script, the agent's driver or CLI version, the head of the Yeah
+repository for `yeah`, the logical model, the provider hints — and the hash
+of the task itself (prompt, setup, check). `run` skips an (agent, task)
+pair whose fingerprint matches a recorded `passed`/`failed` measurement:
+the model spend already happened. `timeout`, `blocked` and `error` always
+re-run — a run that was never finished is not knowledge. `--strict` never
+trusts fingerprint-less records (the 60 records from before the registry
+have none), `--force` measures everything fresh, `--cache-statuses`
+widens or narrows what may be reused.
+
 ## The statuses
 
 | Status | Meaning |

@@ -127,3 +127,22 @@ lies by colour.
 3. More adapters (`opencode` is the next obvious one) and more neutral tasks.
 4. Public transcripts for the runs behind each published row.
 5. Cost normalization done by a person, recorded beside the numbers.
+
+## 8. The economy contract
+
+Model spend is the running cost of the stand, so a re-run must buy
+knowledge, not habit.  Each record carries the fingerprint of what it
+measured: the adapter script, the agent's driver or CLI version, the head
+of the Yeah repository, the logical model, the provider hints, the
+fingerprint version — and the hash of the task (prompt, setup, check).
+`run` reuses a past `passed`/`failed` measurement when the fingerprint
+matches and says so in its output; a reuse is never silent.
+
+What is *not* reusable: `timeout`, `blocked`, `error` — a run that never
+finished measures nothing, and finishing it is exactly what the re-run is
+for.  Records written before the fingerprint registry carry no fingerprint;
+by default the stand trusts them (with a printed notice) because their
+owner watched those versions land, and `--strict` exists for the moment
+that trust is not wanted.  `--force` measures everything fresh.  Attempts
+beyond the first are always fresh: repeats exist to measure variance, and
+variance does not repeat on command.
